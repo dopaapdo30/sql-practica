@@ -68,7 +68,63 @@ group by product_category
 having sum(total_price) > 50000
 order by total_vendido desc;
 
+--13 Un join
+select s.branch, g.nombre_gerente, s.total_price
+from sales s
+inner join gerentes g
+  on s.branch = g.branch;
+--14 Ejemplo de LEFT JOIN, útil para detectar ventas de sucursales que no tienen gerente registrado:
+select s.branch, g.nombre_gerente
+from sales s
+left join gerentes g
+  on s.branch = g.branch
+where g.branch is null;
+--15 JOIN con GROUP BY
+select g.nombre_gerente, sum(s.total_price) as ingresos
+from sales s
+inner join gerentes g
+  on s.branch = g.branch
+group by g.nombre_gerente
+order by ingresos desc;
 
-
-
-
+select * from gerentes;
+--Muestra sale_id, product_name, total_price y nombre_gerente de las ventas, uniendo sales con gerentes. Limítalo a 20 filas.
+select s.sale_id,s.product_name, g.nombre_gerente, s.total_price
+from  sales s
+left join gerentes g
+on s.branch = g.branch 
+limit 20;
+--¿Cuánto vendió en total cada gerente (nombre_gerente)? Ordénalo de mayor a menor.
+select g.nombre_gerente, sum(s.total_price) as venta_total
+from  gerentes g
+left join sales s
+on s.branch = g.branch 
+group by g.nombre_gerente 
+order by  venta_total desc;
+--¿Cuántas ventas tiene cada gerente? (count)
+select g.nombre_gerente, count(s.total_price) as ventas_totales
+from gerentes g
+left join sales s
+on s.branch = g.branch
+group by g.nombre_gerente 
+order by ventas_totales desc;
+--Muestra solo las ventas de las sucursales cuyo gerente se llama como tú elijas (mira antes los nombres en gerentes).
+select s.sale_id, s.product_name, s.total_price, g.nombre_gerente
+from sales s
+inner join gerentes g
+  on s.branch = g.branch
+where g.nombre_gerente = 'Carlos Slim';
+--Usa LEFT JOIN para comprobar si hay ventas cuya sucursal no tiene gerente. ¿Salió algún resultado?
+select s.sale_id, s.branch, g.nombre_gerente
+from sales s
+left join gerentes g
+  on s.branch = g.branch
+where g.branch is null;
+--Reto: ¿qué gerente vendió más en la categoría Household? Necesitas JOIN, WHERE, GROUP BY y ORDER BY juntos.
+select g.nombre_gerente, s.product_category, sum(s.total_price) as gerente_ganador
+from gerentes g
+left join sales s
+on s.branch = g.branch 
+where s.product_category = 'Household'
+group by s.product_category, g.nombre_gerente  
+order by gerente_ganador desc; 
