@@ -196,11 +196,10 @@ from ranking
 where posicion <= 3
 order by city, posicion;
 --Repite tu ejercicio de ingresos por categoría usando sales_limpia. Los totales deberían salir a la mitad de los de antes.
-select sale_id, product_category, sum(total_price) as precio_total
-from sales_limpia 
-group by sale_id, product_category 
-order by precio_total desc
-limit 10;
+select product_category, sum(total_price) as ingresos_total
+from sales_limpia
+group by product_category
+order by ingresos_total desc;
 --Repite el reto de la lección de JOIN (qué gerente vendió más en Household), pero con sales_limpia
 select g.nombre_gerente, s.product_category, sum(s.total_price) as venta_mayor
 from gerentes g
@@ -225,4 +224,36 @@ select city, sale_id, customer_type, gender, total_price, ventas_mas_caras
 from tops
 where ventas_mas_caras <= 3
 order by city, ventas_mas_caras;
---
+--Muestra la venta más cara de cada product_category. Pista: es lo mismo que el ejercicio 4, pero con posicion = 1.
+with x as(
+         select product_category, product_name, total_price,
+                row_number()over (partition by product_category order by total_price desc) as ventas_productos
+         from sales_limpia
+)
+select product_category, product_name, total_price, ventas_productos
+from x 
+where ventas_productos = 1
+order by product_category, ventas_productos;
+--Reto: muestra el producto más vendido en cantidad (sum(quantity)) de cada ciudad. Primero agrupa por city y product_name en una CTE, y después numera con row_number.
+select city, product_name, sum(quantity) as cantidad_total
+from sales_limpia
+group by city, product_name
+order by city, cantidad_total desc;
+
+
+with por_producto as (
+    select city, product_name, sum(quantity) as cantidad_total
+    from sales_limpia
+    group by city, product_name
+),
+ranking as (
+    select city, product_name, cantidad_total,
+           row_number() over (partition by city order by cantidad_total desc) as posicion
+    from por_producto
+)
+select city, product_name, cantidad_total
+from ranking
+where posicion = 1
+order by city;
+
+
