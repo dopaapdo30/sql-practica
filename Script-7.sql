@@ -128,3 +128,101 @@ on s.branch = g.branch
 where s.product_category = 'Household'
 group by s.product_category, g.nombre_gerente  
 order by gerente_ganador desc; 
+--Una CTE es una consulta temporal con nombre. Primero preparas un resultado y luego trabajas sobre él, como si fuera una tabla.
+with ingresos_ciudad as (
+    select city, sum(total_price) as ingresos
+    from sales
+    group by city
+)
+select city, ingresos
+from ingresos_ciudad
+where ingresos > 40000;
+--funcion de ventana
+select sale_id, city, total_price,
+       sum(total_price) over (partition by product_category) as total_categoria
+from sales
+order by sale_idS
+limit 20;
+
+select count(*) from sales;
+---
+select count(*) as filas,
+       count(distinct sale_id) as ventas_unicas
+from sales;
+--Paso 1: comprueba que son copias exactas
+select count(*) as filas,
+       count(distinct (sale_id, branch, city, customer_type, gender,
+                       product_name, product_category, unit_price,
+                       quantity, tax, total_price, reward_points, sale_date)) as filas_unicas
+from sales;
+-----
+-----
+-----
+create table sales_limpia as
+select distinct *
+from sales;
+--voy a comprobar si las tablas ya exiten 
+select count(*) as filas,
+       count(distinct sale_id) as ventas_unicas
+from sales_limpia;
+--
+alter table sales_limpia add primary key (sale_id);
+--
+select count(*) as filas from sales_limpia;
+----
+select product_category, sum(total_price) as total_vendido
+from sales_limpia
+group by product_category
+order by total_vendido desc;
+---row_number()
+select sale_id, product_name, total_price,
+       row_number() over (order by total_price desc) as posicion
+from sales_limpia
+limit 10;
+--partition by con row_number()
+select city, sale_id, total_price,
+       row_number() over (partition by city order by total_price desc) as posicion
+from sales_limpia
+order by city, posicion
+limit 20;
+---todo lo que vimos: Primero armas la tabla numerada (la CTE) y después filtras sobre ella. Es una de las preguntas más comunes en pruebas técnicas.
+with ranking as (
+    select city, sale_id, total_price,
+           row_number() over (partition by city order by total_price desc) as posicion
+    from sales_limpia
+)
+select city, sale_id, total_price, posicion
+from ranking
+where posicion <= 3
+order by city, posicion;
+--Repite tu ejercicio de ingresos por categoría usando sales_limpia. Los totales deberían salir a la mitad de los de antes.
+select sale_id, product_category, sum(total_price) as precio_total
+from sales_limpia 
+group by sale_id, product_category 
+order by precio_total desc
+limit 10;
+--Repite el reto de la lección de JOIN (qué gerente vendió más en Household), pero con sales_limpia
+select g.nombre_gerente, s.product_category, sum(s.total_price) as venta_mayor
+from gerentes g
+left join sales_limpia s
+on g.branch = s.branch
+where s.product_category = 'Household'
+group by g.nombre_gerente, s.product_category
+order by venta_mayor desc
+limit 2;
+--Numera las ventas de cada product_category de la más cara a la más barata (row_number con partition by product_category). Muestra los primeros 20 resultados.
+select  sale_id, product_category,product_name, total_price,
+       row_number() over(partition by product_category order by total_price desc) as posicion
+       from sales_limpia
+ limit 20;
+--Muestra las 3 ventas más caras de cada ciudad (necesitas una CTE).
+with tops as(
+     select city, sale_id, customer_type, gender, total_price,
+            row_number() over (partition by city order by total_price desc) as ventas_mas_caras
+     from sales_limpia
+)
+select city, sale_id, customer_type, gender, total_price, ventas_mas_caras
+from tops
+where ventas_mas_caras <= 3
+order by city, ventas_mas_caras;
+--
