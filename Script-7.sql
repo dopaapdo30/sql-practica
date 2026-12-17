@@ -255,5 +255,119 @@ select city, product_name, cantidad_total
 from ranking
 where posicion = 1
 order by city;
+--case when
+select sale_id, total_price,
+       case
+           when total_price >= 200 then 'Alta'
+           when total_price >= 100 then 'Media'
+           else 'Baja'
+       end as tipo_venta
+from sales_limpia
+limit 20;
+-----
+with clasificadas as (
+    select sale_id, total_price,
+           case
+               when total_price >= 200 then 'Alta'
+               when total_price >= 100 then 'Media'
+               else 'Baja'
+           end as tipo_venta
+    from sales_limpia
+)
+select tipo_venta,
+       count(*) as cantidad_ventas,
+       sum(total_price) as ingresos
+from clasificadas
+group by tipo_venta
+order by ingresos desc;
+--Ejercicio solo: usa CASE WHEN para clasificar a los empleados de la tabla empleados según su salario (por ejemplo 'Alto', 'Medio', 'Bajo') y cuenta cuántos hay de cada tipo.
+select min(salario) as menor, max(salario) as mayor, avg(salario) as promedio from empleados;
 
 
+with clasificados as (
+    select nombre, salario,
+       case
+           when salario >= 3000 then 'Alto'
+           when salario >= 2275 then 'Medio'
+           else 'Bajo'
+       end as nivel_salario
+from empleados
+
+)
+select nivel_salario, count(*) as cantidad
+from clasificados
+group by nivel_salario;
+
+select count(*) from empleados;
+--fechas
+select date_trunc('year', sale_date) as mes,
+       sum(total_price) as ingresos
+from sales_limpia
+group by date_trunc('year', sale_date)
+order by mes;
+---
+with por_mes as (
+    select date_trunc('month', sale_date) as mes,
+           sum(total_price) as ingresos
+    from sales_limpia
+    group by date_trunc('month', sale_date)
+)
+select mes,
+       ingresos,
+       lag(ingresos) over (order by mes) as mes_anterior,
+       ingresos - lag(ingresos) over (order by mes) as diferencia
+from por_mes
+order by mes;
+---CASE WHEN: muestra sale_id, product_name, quantity y una columna nueva tamano_compra, que diga 'Grande' si quantity es 5 o más, 'Mediana' si es 3 o más y 'Pequeña' en los demás casos. Límite de 20 filas.
+select sale_id, product_name, quantity,
+       case 
+       		when quantity >= 5 then 'Grande'
+       		when quantity >= 3 then 'mediana'
+       		else 'pequeña'
+       	end as tamano_compra
+from sales_limpia
+limit 20;
+--CASE WHEN con GROUP BY: usando la misma clasificación del ejercicio 1, cuenta cuántas ventas hay de cada tamano_compra y suma sus total_price. Comprueba que las cantidades sumen 1000.
+with ventas as(
+	select sale_id, product_name, quantity, total_price,
+			case 
+				when quantity >= 5 then 'Grande'
+       		    when quantity >= 3 then 'mediana'
+       		    else 'pequeña'
+       	end as tamano_compra
+from sales_limpia					
+)
+select tamano_compra,
+       count(*) as suma_tamano_compra,
+       sum(total_price) as suma_total
+from ventas 
+group by tamano_compra 
+order by suma_total desc;
+--date_trunc: muestra los ingresos totales y la cantidad de ventas por mes, ordenados del mes más antiguo al más reciente.
+select date_trunc('month', sale_date) as mes,
+       count(*) as cantidad_ventas,
+       sum(total_price) as ingresos
+from sales_limpia
+group by date_trunc('month', sale_date)
+order by mes;
+--date_trunc con filtro: muestra los ingresos por mes solo de la categoría 'Household'. Pista: el filtro de categoría va antes del group by
+select product_category,date_trunc('month', sale_date) as mes,
+            sum(total_price) as ingresos
+from sales_limpia
+where product_category = 'Household'
+group by  product_category,date_trunc('month', sale_date)
+order by mes;
+--LAG: a partir de los ingresos por mes, muestra el mes, los ingresos, los ingresos del mes anterior y la diferencia. Después responde en un comentario (--) en qué mes subieron más las ventas.
+with por_mes as (
+    select date_trunc('month', sale_date) as mes,
+           sum(total_price) as ingresos
+    from sales_limpia
+    group by date_trunc('month', sale_date)
+)
+select mes,
+       ingresos,
+       lag(ingresos) over (order by mes) as mes_anterior,
+       ingresos - lag(ingresos) over (order by mes) as diferencia
+from por_mes
+order by diferencia desc
+limit 3;
