@@ -371,3 +371,26 @@ select mes,
 from por_mes
 order by diferencia desc
 limit 3;
+---
+---
+select * from sales_limpia;
+
+select sum(total_price) from sales_limpia;
+---
+---
+---
+select sum(total_price) as total,
+       count(total_price) as cantidad,
+       avg(total_price) as promedio,
+       max(total_price) as maxima,
+       min(total_price) as minima
+from sales_limpia;
+--
+--
+select sum(total_price) as total_chicago
+from sales_limpia
+where city = 'Chicago';
+
+select count(*) as ventas_household
+from sales_limpia
+where product_category = 'Household';
